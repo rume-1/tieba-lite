@@ -13,6 +13,9 @@ class MsgBean : ErrorBean() {
 
         @SerializedName("atme")
         val atMe: String? = null
+
+        @SerializedName("agreeme")
+        val agreeMe: String? = null
         val fans: String? = null
 
     }

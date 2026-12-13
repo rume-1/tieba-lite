@@ -141,30 +141,43 @@ private class NotificationPage(
     val hasMore: Boolean,
 )
 
-private fun AgreeItem.toMessageItem(): MessageItemData? {
-    val thread = thread_info ?: return null
-    val post = post_info ?: return null
-    val liker = agreeer ?: return null
-    if (thread.id == 0L || post.id == 0L) return null
-    return MessageItemData(
-        MessageListBean.MessageInfoBean(
-            isFloor = if (type == 2) "1" else "0",
-            title = thread.title,
-            content = post.content.plainText,
-            replyer = MessageListBean.ReplyerInfoBean(
-                id = liker.id.toString(),
-                name = liker.name,
-                nameShow = liker.nameShow,
-                portrait = liker.portrait,
-            ),
-            threadId = thread.id.toString(),
-            postId = post.id.toString(),
-            quotePid = post.quote_id.takeIf { it.isNotBlank() },
-            time = time.toString(),
-            forumName = thread.forumName,
+    private fun AgreeItem.toMessageItem(): MessageItemData? {
+        val thread = thread_info ?: return null
+        val liker = agreeer ?: return null
+        val tid = thread.id.takeIf { it != 0L } ?: thread.threadId
+        if (tid == 0L) return null
+        val post = post_info
+        val pid = post?.id ?: 0L
+        val isSubPost = type == 2 && pid != 0L
+        val isMainThreadLike = type == 3 || pid == 0L
+        val rawPostText = post?.content?.plainText.orEmpty().trim()
+        val displayContent = when {
+            isMainThreadLike -> if (is_del == 1) "赞了你的主题帖（原帖已删除）" else "赞了你的主题帖"
+            isSubPost -> if (rawPostText.isNotEmpty()) "赞了你的楼中楼回复：$rawPostText" else "赞了你的楼中楼回复"
+            else -> if (rawPostText.isNotEmpty()) "赞了你的回复：$rawPostText" else "赞了你的回复"
+        }
+        val threadTitle = thread.title.ifBlank { thread.firstPostContent.plainText }.trim()
+        return MessageItemData(
+            MessageListBean.MessageInfoBean(
+                isFloor = if (isSubPost) "1" else "0",
+                title = threadTitle,
+                content = displayContent,
+                replyer = MessageListBean.ReplyerInfoBean(
+                    id = liker.id.toString(),
+                    name = liker.name,
+                    nameShow = liker.nameShow,
+                    portrait = liker.portrait,
+                ),
+                threadId = tid.toString(),
+                postId = pid.toString(),
+                quotePid = post?.quote_id?.takeIf { it.isNotBlank() && it != "0" },
+                time = time.toString(),
+                forumName = thread.forumName,
+                agreeId = id.takeIf { it != 0L }?.toString(),
+                agreeType = type,
+            )
         )
-    )
-}
+    }
 
 enum class NotificationsType {
     ReplyMe, AtMe, LikeMe
@@ -184,7 +197,7 @@ sealed interface NotificationsListPartialChange : PartialChange<NotificationsLis
                 is Success -> oldState.copy(
                     isRefreshing = false,
                     currentPage = 1,
-                    data = data.toImmutableList(),
+                    data = data.distinctBy { it.itemKey }.toImmutableList(),
                     hasMore = hasMore
                 )
 
@@ -208,9 +221,8 @@ sealed interface NotificationsListPartialChange : PartialChange<NotificationsLis
             when (this) {
                 Start -> oldState.copy(isLoadingMore = true)
                 is Success -> {
-                    val uniqueData = data.filter { item ->
-                        oldState.data.none { it.info == item.info }
-                    }
+                    val existingKeys = oldState.data.mapTo(HashSet()) { it.itemKey }
+                    val uniqueData = data.distinctBy { it.itemKey }.filter { it.itemKey !in existingKeys }
                     oldState.copy(
                         isLoadingMore = false,
                         currentPage = currentPage,
@@ -241,6 +253,8 @@ sealed interface NotificationsListPartialChange : PartialChange<NotificationsLis
 data class MessageItemData(
     val info: MessageListBean.MessageInfoBean,
     val blocked: Boolean = info.shouldBlock(),
+    val itemKey: String = info.agreeId?.let { "agree_$it" }
+        ?: "${info.threadId}_${info.postId}_${info.replyer?.id}_${info.time}",
 )
 
 data class NotificationsListUiState(

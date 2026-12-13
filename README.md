@@ -1,12 +1,12 @@
 <div align="center">
 
-# 百度贴吧Lite（净网盾定制版 `v3.1.0-shield`）
+# 百度贴吧Lite（净网盾定制版 `v3.1.1-shield`）
 
 **纯净无广告原生 Jetpack Compose 贴吧客户端 · 内置「贴吧净网盾」全自动成分过滤引擎 & 吧内热门排序**
 
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](./LICENSE)
 ![Platform](https://img.shields.io/badge/Platform-Android-3DDC84.svg)
-![Version](https://img.shields.io/badge/Version-3.1.0--shield-0F766E.svg)
+![Version](https://img.shields.io/badge/Version-3.1.1--shield-0F766E.svg)
 ![minSdk](https://img.shields.io/badge/minSdk-23-orange.svg)
 ![targetSdk](https://img.shields.io/badge/targetSdk-36-brightgreen.svg)
 ![Kotlin](https://img.shields.io/badge/Kotlin-2.3.21-7F52FF.svg)
@@ -52,11 +52,11 @@
 
 请前往仓库右侧 [**Releases**](../../releases) 下载最新签名安装包 `百度贴吧Lite.apk`：
 
-- **当前版本**：`3.1.0-shield`（`versionCode = 310`）
+- **当前版本**：`3.1.1-shield`（`versionCode = 311`）
 - **应用包名**：`com.tieba.csshield`
 - **安装包校验（`百度贴吧Lite.apk`）**：
-  - 大小：`11,542,470` 字节（`11.01 MB`）
-  - SHA-256：`CCE0C9C777643C82FCBCD0B3CA5985087EDC544E0BAF4FB290C9BD82A4BA2D5E`
+  - 大小：`11,542,909` 字节（`11.01 MB`）
+  - SHA-256：`0B7DBBF4C2BF2998275998E6ACE34AABCE2434D6C955DBA399E9474A8FAC1CDD`
 
 ---
 

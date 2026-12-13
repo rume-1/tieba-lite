@@ -580,7 +580,7 @@ object MixedTiebaApiImpl : ITiebaApi {
                 AgreeMeRequest(
                     AgreeMeRequestData(
                         common = buildCommonRequest(clientVersion = ClientVersion.TIEBA_V22),
-                        id = after,
+                        id = after.takeIf { it > 0L },
                         rn = 20,
                         scr_w = getScreenWidth(),
                         scr_h = getScreenHeight(),
@@ -588,7 +588,7 @@ object MixedTiebaApiImpl : ITiebaApi {
                     )
                 ),
                 clientVersion = ClientVersion.TIEBA_V22,
-                needSToken = false
+                needSToken = true
             )
         )
     }

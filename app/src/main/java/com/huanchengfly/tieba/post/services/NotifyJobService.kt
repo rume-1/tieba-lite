@@ -47,6 +47,7 @@ class NotifyJobService : JobService() {
                 }
                 notificationManager!!.createNotificationChannelGroup(channelGroup)
                 createChannel(CHANNEL_REPLY, CHANNEL_REPLY_NAME)
+                createChannel(CHANNEL_AGREE, CHANNEL_AGREE_NAME)
                 createChannel(CHANNEL_AT, CHANNEL_AT_NAME)
             }
         }
@@ -56,14 +57,17 @@ class NotifyJobService : JobService() {
             }
 
             override fun onResponse(call: Call<MsgBean>, response: Response<MsgBean>) {
-                val msgBean = response.body() ?: return
+                val msgBean = response.body()
+                if (msgBean == null) {
+                    jobFinished(params, false)
+                    return
+                }
                 if (notificationManager != null) {
-                    var total = 0
-                    if ("0" != msgBean.message?.replyMe) {
-                        val replyCount = msgBean.message?.replyMe?.let { Integer.valueOf(it) }
-                        if (replyCount != null) {
-                            total += replyCount
-                        }
+                    val replyCount = msgBean.message?.replyMe?.toIntOrNull() ?: 0
+                    val agreeCount = msgBean.message?.agreeMe?.toIntOrNull() ?: 0
+                    val atCount = msgBean.message?.atMe?.toIntOrNull() ?: 0
+                    val total = replyCount + agreeCount + atCount
+                    if (replyCount > 0) {
                         sendBroadcast(
                             Intent()
                                 .setPackage(packageName)
@@ -74,7 +78,7 @@ class NotifyJobService : JobService() {
                         updateNotification(
                             getString(
                                 R.string.tips_message_reply,
-                                msgBean.message?.replyMe
+                                replyCount.toString()
                             ),
                             ID_REPLY,
                             CHANNEL_REPLY,
@@ -82,27 +86,42 @@ class NotifyJobService : JobService() {
                             Intent(ACTION_VIEW, Uri.parse("tblite://notifications/0")).setPackage(packageName)
                         )
                     }
-                    if ("0" != msgBean.message?.atMe) {
-                        val atCount = msgBean.message?.atMe?.let { Integer.valueOf(it) }
-                        if (atCount != null) {
-                            total += atCount
-                        }
+                    if (agreeCount > 0) {
+                        sendBroadcast(
+                            Intent()
+                                .setPackage(packageName)
+                                .setAction(ACTION_NEW_MESSAGE)
+                                .putExtra("channel", CHANNEL_AGREE)
+                                .putExtra("count", agreeCount)
+                        )
+                        updateNotification(
+                            getString(
+                                R.string.tips_message_agree,
+                                agreeCount.toString()
+                            ),
+                            ID_AGREE,
+                            CHANNEL_AGREE,
+                            CHANNEL_AGREE_NAME,
+                            Intent(ACTION_VIEW, Uri.parse("tblite://notifications/1")).setPackage(packageName)
+                        )
+                    }
+                    if (atCount > 0) {
                         sendBroadcast(
                             Intent()
                                 .setPackage(packageName)
                                 .setAction(ACTION_NEW_MESSAGE)
                                 .putExtra("channel", CHANNEL_AT)
-                                .putExtra("count", msgBean.message?.atMe)
+                                .putExtra("count", atCount)
                         )
                         updateNotification(
                             getString(
                                 R.string.tips_message_at,
-                                msgBean.message?.atMe
+                                atCount.toString()
                             ),
                             ID_AT,
                             CHANNEL_AT,
                             CHANNEL_AT_NAME,
-                            Intent(ACTION_VIEW, Uri.parse("tblite://notifications/1")).setPackage(packageName)
+                            Intent(ACTION_VIEW, Uri.parse("tblite://notifications/2")).setPackage(packageName)
                         )
                     }
                     sendBroadcast(
@@ -141,9 +160,9 @@ class NotifyJobService : JobService() {
             .setContentIntent(
                 PendingIntent.getActivity(
                     this,
-                    0,
+                    id,
                     intent,
-                    pendingIntentFlagImmutable()
+                    PendingIntent.FLAG_UPDATE_CURRENT or pendingIntentFlagImmutable()
                 )
             )
             .setColor(ThemeUtils.getColorByAttr(this, R.attr.colorPrimary))
@@ -160,8 +179,11 @@ class NotifyJobService : JobService() {
         const val CHANNEL_TOTAL = "total"
         const val ID_REPLY = 20
         const val ID_AT = 21
+        const val ID_AGREE = 22
         private const val CHANNEL_GROUP_NAME = "消息通知"
         private const val CHANNEL_REPLY = "2"
         private const val CHANNEL_REPLY_NAME = "回复我的"
+        private const val CHANNEL_AGREE = "4"
+        private const val CHANNEL_AGREE_NAME = "赞我的"
     }
 }

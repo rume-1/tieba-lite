@@ -78,6 +78,8 @@ class MessageListBean : BaseBean() {
         @SerializedName("thread_type")
         val threadType: String? = null,
         val unread: String? = null,
+        val agreeId: String? = null,
+        val agreeType: Int? = null,
     )
 
     class MessageBean {
@@ -86,6 +88,9 @@ class MessageListBean : BaseBean() {
 
         @SerializedName("atme")
         val atMe: String? = null
+
+        @SerializedName("agreeme")
+        val agreeMe: String? = null
         val fans: String? = null
         val recycle: String? = null
 

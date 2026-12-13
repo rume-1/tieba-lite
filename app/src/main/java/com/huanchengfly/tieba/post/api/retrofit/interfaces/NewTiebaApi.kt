@@ -58,42 +58,42 @@ interface NewTiebaApi {
     @POST("/c/u/feed/replyme")
     @FormUrlEncoded
     fun replyMe(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Call<MessageListBean>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/feed/replyme")
     @FormUrlEncoded
     fun replyMeAsync(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Deferred<ApiResult<MessageListBean>>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/feed/replyme")
     @FormUrlEncoded
     fun replyMeFlow(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Flow<MessageListBean>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/feed/atme")
     @FormUrlEncoded
     fun atMe(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Call<MessageListBean>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/feed/atme")
     @FormUrlEncoded
     fun atMeAsync(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Deferred<ApiResult<MessageListBean>>
 
     @Headers("${Header.FORCE_LOGIN}: ${Header.FORCE_LOGIN_TRUE}")
     @POST("/c/u/feed/atme")
     @FormUrlEncoded
     fun atMeFlow(
-        @Field("pn") page: Int = 0
+        @Field("pn") page: Int = 1
     ): Flow<MessageListBean>
 
 }

@@ -70,6 +70,7 @@ import androidx.compose.material.navigation.ModalBottomSheetLayout
 import androidx.compose.material.navigation.bottomSheet
 import androidx.compose.material.navigation.rememberBottomSheetNavigator
 import com.stoyanvuchev.systemuibarstweaker.SystemUIBarsTweaker
+import com.huanchengfly.tieba.post.api.TiebaApi
 import com.huanchengfly.tieba.post.api.retrofit.exception.getErrorMessage
 import com.huanchengfly.tieba.post.arch.BaseComposeActivity
 import com.huanchengfly.tieba.post.arch.GlobalEvent
@@ -161,6 +162,7 @@ fun rememberBottomSheetNavigator(
 class MainActivityV2 : BaseComposeActivity() {
     private val handler = Handler(Looper.getMainLooper())
     private val newMessageReceiver: BroadcastReceiver = NewMessageReceiver()
+    private var lastMsgCheckAt: Long = 0L
 
     private val notificationCountFlow: MutableSharedFlow<Int> =
         MutableSharedFlow(replay = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -326,23 +328,51 @@ class MainActivityV2 : BaseComposeActivity() {
                 newIntentFilter(NotifyJobService.ACTION_NEW_MESSAGE),
                 ContextCompat.RECEIVER_NOT_EXPORTED
             )
-            startService(Intent(this, NotifyJobService::class.java))
-            val builder = JobInfo.Builder(
-                JobServiceUtil.getJobId(this),
-                ComponentName(this, NotifyJobService::class.java)
-            )
-                .setPersisted(true)
-                .setPeriodic(30 * 60 * 1000L)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             val jobScheduler = getSystemService(Context.JOB_SCHEDULER_SERVICE) as JobScheduler
-            jobScheduler.schedule(builder.build())
+            val jobId = JobServiceUtil.getJobId(this)
+            if (jobScheduler.getPendingJob(jobId) == null) {
+                val builder = JobInfo.Builder(
+                    jobId,
+                    ComponentName(this, NotifyJobService::class.java)
+                )
+                    .setPersisted(true)
+                    .setPeriodic(30 * 60 * 1000L)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                jobScheduler.schedule(builder.build())
+            }
         }
     }
 
     override fun onResume() {
         super.onResume()
-        // 用户从系统权限弹窗 / 设置页返回后，重新刷一次权限状态
+        // 用户从系统权限弹窗 / 设置页返回后，重新刷一次权限状态并同步前台未读消息数
         runCatching { refreshNotificationPermissionState() }
+        runCatching { fetchUnreadMessages() }
+    }
+
+    private fun fetchUnreadMessages(force: Boolean = false) {
+        if (!AccountUtil.isLoggedIn()) {
+            lifecycleScope.launch {
+                notificationCountFlow.emit(0)
+            }
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (!force && now - lastMsgCheckAt < 15_000L) return
+        lastMsgCheckAt = now
+        lifecycleScope.launch {
+            TiebaApi.getInstance()
+                .msgFlow()
+                .flowOn(Dispatchers.IO)
+                .catch { /* 静默忽略网络抖动 */ }
+                .collect { msgBean ->
+                    val msg = msgBean.message ?: return@collect
+                    val total = (msg.replyMe?.toIntOrNull() ?: 0) +
+                        (msg.agreeMe?.toIntOrNull() ?: 0) +
+                        (msg.atMe?.toIntOrNull() ?: 0)
+                    notificationCountFlow.emit(total)
+                }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -488,6 +518,9 @@ class MainActivityV2 : BaseComposeActivity() {
                 pickMediasLauncher.launch(
                     PickMediasRequest(it.id, it.maxCount, it.mediaType)
                 )
+            }
+            onGlobalEvent<GlobalEvent.AccountSwitched> {
+                fetchUnreadMessages(force = true)
             }
             onGlobalEvent<GlobalEvent.StartActivityForResult> {
                 mLaunchActivityForResultLauncher.launch(

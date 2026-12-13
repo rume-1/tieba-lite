@@ -233,9 +233,15 @@ fun MainPage(
                     },
                     title = { stringResource(id = R.string.title_notifications) },
                     badge = messageCount > 0,
-                    badgeText = "$messageCount",
+                    badgeText = if (messageCount > 99) "99+" else "$messageCount",
                     onClick = {
-                        viewModel.send(MainUiIntent.NewMessage.Clear)
+                        if (messageCount > 0) {
+                            viewModel.send(MainUiIntent.NewMessage.Clear)
+                            val notifIndex = pageIds.indexOf(MainNavUtil.ID_NOTIFICATION)
+                            if (pagerState.currentPage != notifIndex) {
+                                coroutineScope.emitGlobalEvent(GlobalEvent.Refresh(key = MainNavUtil.ID_NOTIFICATION))
+                            }
+                        }
                     },
                     content = {
                         NotificationsPage()
